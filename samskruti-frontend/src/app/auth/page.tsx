@@ -228,7 +228,9 @@ export default function AuthPage() {
       const API_URL = 'http://localhost:5000';
       
       if (isLogin) {
-        // Login API call
+        // ============ LOGIN API CALL - FIXED VERSION ============
+        console.log('📡 Sending login request...');
+        
         const response = await fetch(`${API_URL}/api/auth/login`, {
           method: 'POST',
           headers: {
@@ -242,28 +244,67 @@ export default function AuthPage() {
         });
 
         const data = await response.json();
+        console.log('🔐 Login response:', data);
 
         if (!response.ok) {
           throw new Error(data.message || 'Login failed');
         }
 
-        // Store token
-        localStorage.setItem('token', data.data.token);
-        if (data.data.refreshToken) {
-          localStorage.setItem('refreshToken', data.data.refreshToken);
+        // ✅ SMART TOKEN EXTRACTION - Works for any response structure
+        let token = null;
+        let user = null;
+        let refreshToken = null;
+
+        // Check different possible response structures
+        if (data.data?.token) {
+          // Structure: { success: true, data: { token: "...", user: {...} } }
+          token = data.data.token;
+          user = data.data.user;
+          refreshToken = data.data.refreshToken;
+        } else if (data.token) {
+          // Structure: { success: true, token: "...", user: {...} }
+          token = data.token;
+          user = data.user;
+          refreshToken = data.refreshToken;
         }
-        if (data.data.user) {
-          localStorage.setItem('user', JSON.stringify(data.data.user));
+
+        if (!token) {
+          console.error('❌ No token found in response:', data);
+          throw new Error('Invalid server response: No token received');
+        }
+
+        // ✅ Store token and user data
+        localStorage.setItem('token', token);
+        console.log('✅ Token stored successfully');
+
+        if (refreshToken) {
+          localStorage.setItem('refreshToken', refreshToken);
+        }
+
+        if (user) {
+          localStorage.setItem('user', JSON.stringify(user));
+          console.log('👤 User stored:', user.email);
+        }
+
+        // Store seller profile if exists
+        if (data.data?.profile && user?.user_type === 'seller') {
+          localStorage.setItem('seller', JSON.stringify(data.data.profile));
         }
 
         setSuccessMessage(`Welcome back! You've successfully signed in.`);
         showToastMessage("Login successful! Redirecting...", "success");
         
+        // ✅ Redirect based on user type
         setTimeout(() => {
-          router.push('/dashboard');
+          const userType = user?.user_type || data.user_type;
+          if (userType === 'seller') {
+            router.push('/seller/dashboard');
+          } else {
+            router.push('/dashboard');
+          }
         }, 1500);
       } else {
-        // Signup API call based on user type
+        // ============ SIGNUP API CALL ============
         let profileData: any = {
           email,
           password,
@@ -315,6 +356,8 @@ export default function AuthPage() {
           };
         }
 
+        console.log('📡 Sending signup request:', profileData);
+
         const response = await fetch(`${API_URL}/api/auth/register/${userType}`, {
           method: 'POST',
           headers: {
@@ -324,6 +367,7 @@ export default function AuthPage() {
         });
 
         const data = await response.json();
+        console.log('🔐 Signup response:', data);
 
         if (!response.ok) {
           throw new Error(data.message || 'Registration failed');
@@ -354,12 +398,15 @@ export default function AuthPage() {
       
       setShowSuccess(true);
     } catch (error: any) {
-      console.error('Auth error:', error);
+      console.error('❌ Auth error:', error);
       showToastMessage(error.message || "An error occurred. Please try again.", "error");
     } finally {
       setIsLoading(false);
     }
   };
+
+  // ... rest of your JSX remains exactly the same ...
+  // (Keep all the JSX/UI code from your original file from here onwards)
 
   return (
     <div className={`min-h-screen font-sans transition-all duration-500 ${
@@ -457,6 +504,9 @@ export default function AuthPage() {
                 fill
                 className="object-cover"
                 priority={index === 0}
+                onError={(e) => {
+                  e.currentTarget.src = "https://via.placeholder.com/800x600?text=Image+Not+Found";
+                }}
               />
               
               {/* Caption */}
@@ -818,8 +868,8 @@ export default function AuthPage() {
                             isDarkMode
                               ? "bg-gray-800 border-gray-700 text-white placeholder-gray-500 focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/50"
                               : "bg-gray-50 border-gray-200 text-gray-900 placeholder-gray-400 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
-                        } outline-none`}
-                      />
+                          } outline-none`}
+                        />
                       </div>
                     </div>
 

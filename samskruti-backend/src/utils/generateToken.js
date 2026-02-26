@@ -5,7 +5,7 @@ const generateToken = (user) => {
     {
       id: user.id,
       email: user.email,
-      user_type: user.user_type
+      user_type: user.role
     },
     process.env.JWT_SECRET,
     {

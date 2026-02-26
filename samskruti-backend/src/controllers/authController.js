@@ -75,29 +75,64 @@ class AuthController {
             logo_url: profileData.logo_url
           });
           break;
+        // case seller
         case 'seller':
-          profile = await SellerProfile.create({
-            user_id: user.id,
-            shop_name: profileData.shop_name,
-            owner_name: profileData.owner_name,
-            shop_type: profileData.shop_type,
-            gst_number: profileData.gst_number,
-            pan_number: profileData.pan_number,
-            phone: profileData.phone,
-            alternate_phone: profileData.alternate_phone,
-            email: profileData.email,
-            website: profileData.website,
-            shop_address: profileData.shop_address,
-            city: profileData.city,
-            state: profileData.state,
-            pincode: profileData.pincode,
-            established_year: profileData.established_year,
-            business_description: profileData.business_description,
-            product_categories: profileData.product_categories,
-            shop_images: profileData.shop_images,
-            documents: profileData.documents
-          });
-          break;
+  console.log('📝 Creating SELLER profile for user:', user.id);
+  
+  // Validate required seller fields
+  if (!profileData.shop_name) {
+    await User.delete(user.id);
+    return res.status(400).json({
+      success: false,
+      message: 'Shop name is required for seller registration'
+    });
+  }
+  if (!profileData.owner_name) {
+    await User.delete(user.id);
+    return res.status(400).json({
+      success: false,
+      message: 'Owner name is required for seller registration'
+    });
+  }
+  if (!profileData.phone) {
+    await User.delete(user.id);
+    return res.status(400).json({
+      success: false,
+      message: 'Phone number is required for seller registration'
+    });
+  }
+  if (!profileData.shop_address) {
+    await User.delete(user.id);
+    return res.status(400).json({
+      success: false,
+      message: 'Shop address is required for seller registration'
+    });
+  }
+
+  // Create seller profile - REMOVED website, country, shop_images, documents
+  profile = await SellerProfile.create({
+    user_id: user.id,
+    shop_name: profileData.shop_name,
+    owner_name: profileData.owner_name,
+    shop_type: profileData.shop_type || null,
+    gst_number: profileData.gst_number || null,
+    pan_number: profileData.pan_number || null,
+    phone: profileData.phone,
+    alternate_phone: profileData.alternate_phone || null,
+    email: profileData.email || user.email,
+    shop_address: profileData.shop_address,
+    city: profileData.city || null,
+    state: profileData.state || null,
+    pincode: profileData.pincode || null,
+    established_year: profileData.established_year || null,
+    business_description: profileData.business_description || null,
+    product_categories: profileData.product_categories || [],
+    status: 'active'
+    // REMOVED: country, shop_images, documents
+  });
+
+  console.log('✅ Seller profile created in sellers table:', profile);
+  break;
         default: // 'user' or any other type
           profile = await UserProfile.create({
             user_id: user.id,
@@ -108,7 +143,7 @@ class AuthController {
             profile_image: profileData.profile_image,
             city: profileData.city,
             state: profileData.state,
-            country: profileData.country,
+           
             preferred_language: profileData.preferred_language,
             interests: profileData.interests
           });
@@ -374,7 +409,7 @@ class AuthController {
   // Get current user
   static async getCurrentUser(req, res) {
     try {
-      console.log('Getting current user for ID:', req.user.id);
+      console.log('Getting current user for ID:', req.user);
       
       const user = await User.findById(req.user.id);
       

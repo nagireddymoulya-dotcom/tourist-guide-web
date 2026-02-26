@@ -1,4 +1,5 @@
 // server.js
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const rateLimit = require('express-rate-limit');
@@ -10,7 +11,7 @@ const heritageRoutes = require('./src/routes/heritageRoutes');
 const ticketRoutes = require('./src/routes/ticketRoutes');
 const bookingRoutes = require('./src/routes/bookingRoutes');
 const enterpriseRoutes = require('./src/routes/enterpriseRoutes');
-
+const sellerRoutes = require('./src/routes/seller/sellerRoutes');
 const app = express();
 
 // Rate limiting
@@ -40,6 +41,13 @@ app.use((req, res, next) => {
     console.log(`${new Date().toISOString()} - ${req.method} ${req.path}`);
     next();
 });
+console.log("authRoutes:", authRoutes);
+console.log("userRoutes:", userRoutes);
+console.log("heritageRoutes:", heritageRoutes);
+console.log("ticketRoutes:", ticketRoutes);
+console.log("bookingRoutes:", bookingRoutes);
+console.log("enterpriseRoutes:", enterpriseRoutes);
+console.log("sellerRoutes:", sellerRoutes);
 
 // Routes
 app.use('/api/auth', authRoutes);
@@ -48,6 +56,8 @@ app.use('/api/heritage', heritageRoutes);
 app.use('/api/tickets', ticketRoutes);
 app.use('/api/bookings', bookingRoutes);
 app.use('/api/enterprises', enterpriseRoutes);
+app.use('/api/seller', sellerRoutes);
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Health check
 app.get('/health', (req, res) => {
@@ -143,6 +153,7 @@ const server = app.listen(PORT, () => {
     console.log(`🚀 Server running on port ${PORT}`);
     console.log(`📝 Environment: ${process.env.NODE_ENV || 'development'}`);
     console.log(`🔗 Health check: http://localhost:${PORT}/health`);
+    console.log(`Seller routes available at http://localhost:${PORT}/api/seller`);
 });
 
 // Graceful shutdown

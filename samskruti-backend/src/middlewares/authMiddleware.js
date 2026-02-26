@@ -18,6 +18,7 @@ const authMiddleware = async (req, res, next) => {
 
     // Verify token
     const decoded = verifyToken(token);
+    console.log("DECODED TOKEN:", decoded);
     if (!decoded) {
       return res.status(401).json({
         success: false,
